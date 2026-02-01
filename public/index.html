@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Photo Notes - Take photos and add notes">
+  <meta name="theme-color" content="#4a90d9">
+  <title>Photo Notes</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- iOS support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Photo Notes">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-72.png">
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>📸 Photo Notes</h1>
+    <div class="status-indicators">
+      <span id="online-status" class="status-badge online">Online</span>
+      <span id="notification-status" class="status-badge" style="display: none;">Notifications</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Progressive Enhancement: Camera section only shown if supported -->
+    <section id="camera-section" class="card">
+      <h2>Take a Photo</h2>
+      <noscript>
+        <p class="warning">JavaScript is required for camera functionality.</p>
+      </noscript>
+
+      <div id="camera-container">
+        <video id="camera-preview" autoplay playsinline></video>
+        <canvas id="photo-canvas" style="display: none;"></canvas>
+        <img id="captured-photo" style="display: none;" alt="Captured photo">
+      </div>
+
+      <div class="camera-controls">
+        <button id="start-camera-btn" class="btn btn-primary">Start Camera</button>
+        <button id="capture-btn" class="btn btn-success" disabled>Capture Photo</button>
+        <button id="clear-photo-btn" class="btn btn-secondary" style="display: none;">Clear Photo</button>
+      </div>
+
+      <p id="camera-error" class="error-message" style="display: none;"></p>
+      <p id="camera-fallback" class="info-message" style="display: none;">
+        Camera not available. You can still create text-only notes below.
+      </p>
+    </section>
+
+    <!-- Note creation section -->
+    <section id="note-section" class="card">
+      <h2>Create Note</h2>
+      <form id="note-form">
+        <div class="form-group">
+          <label for="note-text">Note Text:</label>
+          <textarea id="note-text" name="note-text" placeholder="Enter your note here..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Note</button>
+      </form>
+      <p id="save-status" class="status-message" style="display: none;"></p>
+    </section>
+
+    <!-- Notes list -->
+    <section id="notes-list-section" class="card">
+      <h2>Your Notes</h2>
+      <div id="notes-container">
+        <p class="loading">Loading notes...</p>
+      </div>
+    </section>
+
+    <!-- Notifications section -->
+    <section id="notifications-section" class="card">
+      <h2>Push Notifications</h2>
+      <p>Get notified when your notes are synced.</p>
+      <button id="enable-notifications-btn" class="btn btn-secondary">Enable Notifications</button>
+      <button id="disable-notifications-btn" class="btn btn-danger" style="display: none;">Disable Notifications</button>
+      <p id="notification-permission" class="info-message"></p>
+    </section>
+
+    <!-- Install prompt -->
+    <section id="install-section" class="card" style="display: none;">
+      <h2>Install App</h2>
+      <p>Install Photo Notes for a better experience!</p>
+      <button id="install-btn" class="btn btn-success">Install App</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>Photo Notes PWA - Lab 6</p>
+    <p id="sw-status">Service Worker: Loading...</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

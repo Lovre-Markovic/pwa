@@ -1,0 +1,16 @@
+{
+  "name": "photo-notes-pwa",
+  "version": "1.0.0",
+  "description": "A Progressive Web App for taking photo notes",
+  "main": "server.js",
+  "scripts": {
+    "serve": "node server.js",
+    "start": "node server.js",
+    "generate-vapid": "node -e \"const wp = require('web-push'); const keys = wp.generateVAPIDKeys(); console.log('Public:', keys.publicKey); console.log('Private:', keys.privateKey);\""
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "web-push": "^3.6.6",
+    "body-parser": "^1.20.2"
+  }
+}
