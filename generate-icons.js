@@ -1,57 +1,45 @@
-// Simple script to generate PNG icons
-// Uses sharp package if available, otherwise creates placeholder icons
-
 const fs = require('fs');
 const path = require('path');
 
 const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
 const iconsDir = path.join(__dirname, 'public', 'icons');
 
-// Ensure icons directory exists
 if (!fs.existsSync(iconsDir)) {
   fs.mkdirSync(iconsDir, { recursive: true });
 }
 
-// Create a minimal valid PNG file with a colored square
-// This creates a simple PNG without external dependencies
 function createSimplePNG(size) {
-  // PNG signature
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
-  // IHDR chunk
   const ihdrData = Buffer.alloc(13);
-  ihdrData.writeUInt32BE(size, 0);  // width
-  ihdrData.writeUInt32BE(size, 4);  // height
-  ihdrData.writeUInt8(8, 8);        // bit depth
-  ihdrData.writeUInt8(2, 9);        // color type (RGB)
-  ihdrData.writeUInt8(0, 10);       // compression
-  ihdrData.writeUInt8(0, 11);       // filter
-  ihdrData.writeUInt8(0, 12);       // interlace
+  ihdrData.writeUInt32BE(size, 0);
+  ihdrData.writeUInt32BE(size, 4);
+  ihdrData.writeUInt8(8, 8);
+  ihdrData.writeUInt8(2, 9);
+  ihdrData.writeUInt8(0, 10);
+  ihdrData.writeUInt8(0, 11);
+  ihdrData.writeUInt8(0, 12);
 
   const ihdrChunk = createChunk('IHDR', ihdrData);
 
-  // IDAT chunk - create image data (simple gradient)
   const rawData = [];
   for (let y = 0; y < size; y++) {
-    rawData.push(0); // filter byte
+    rawData.push(0);
     for (let x = 0; x < size; x++) {
-      // Create a purple/blue gradient similar to our app theme
-      const r = Math.floor(102 + (x / size) * 50);  // 102-152 (purple-ish)
-      const g = Math.floor(126 - (y / size) * 50);  // 126-76
-      const b = Math.floor(234 - (x / size) * 30);  // 234-204
+      const r = Math.floor(102 + (x / size) * 50);
+      const g = Math.floor(126 - (y / size) * 50);
+      const b = Math.floor(234 - (x / size) * 30);
       rawData.push(r, g, b);
     }
   }
 
   const rawBuffer = Buffer.from(rawData);
 
-  // Compress using zlib
   const zlib = require('zlib');
   const compressed = zlib.deflateSync(rawBuffer, { level: 9 });
 
   const idatChunk = createChunk('IDAT', compressed);
 
-  // IEND chunk
   const iendChunk = createChunk('IEND', Buffer.alloc(0));
 
   return Buffer.concat([signature, ihdrChunk, idatChunk, iendChunk]);
@@ -71,7 +59,6 @@ function createChunk(type, data) {
   return Buffer.concat([length, typeBuffer, data, crcBuffer]);
 }
 
-// CRC32 implementation for PNG
 function crc32(buffer) {
   let crc = 0xFFFFFFFF;
   const table = makeCrcTable();
@@ -95,7 +82,6 @@ function makeCrcTable() {
   return table;
 }
 
-// Generate icons
 console.log('Generating icons...');
 
 for (const size of sizes) {

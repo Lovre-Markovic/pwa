@@ -1,10 +1,7 @@
-// Photo Notes PWA - Service Worker
-
 const CACHE_NAME = 'photo-notes-v1';
 const STATIC_CACHE = 'photo-notes-static-v1';
 const DYNAMIC_CACHE = 'photo-notes-dynamic-v1';
 
-// App shell files to cache
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -21,7 +18,6 @@ const APP_SHELL = [
   '/icons/icon-512.png'
 ];
 
-// Install event - cache app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
@@ -34,7 +30,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate event - clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -51,46 +46,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - caching strategies
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only handle same-origin requests
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Skip non-GET requests (let them pass through)
   if (request.method !== 'GET') {
     return;
   }
 
-  // API requests - Network First strategy
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(networkFirst(request));
     return;
   }
 
-  // Static assets - Cache First strategy
   if (isStaticAsset(url.pathname)) {
     event.respondWith(cacheFirst(request));
     return;
   }
 
-  // HTML pages - Stale While Revalidate strategy
   if (request.headers.get('accept').includes('text/html')) {
     event.respondWith(staleWhileRevalidate(request));
     return;
   }
 
-  // Default - Cache First with Network Fallback
   event.respondWith(cacheFirst(request));
 });
 
-// Caching Strategies
-
-// Cache First - good for static assets
 async function cacheFirst(request) {
   const cachedResponse = await caches.match(request);
   if (cachedResponse) {
@@ -105,12 +90,10 @@ async function cacheFirst(request) {
     }
     return networkResponse;
   } catch (err) {
-    // Return offline fallback if available
     return caches.match('/index.html');
   }
 }
 
-// Network First - good for API requests
 async function networkFirst(request) {
   try {
     const networkResponse = await fetch(request);
@@ -124,14 +107,12 @@ async function networkFirst(request) {
     if (cachedResponse) {
       return cachedResponse;
     }
-    // Return empty JSON for API failures
     return new Response(JSON.stringify({ error: 'Offline', data: [] }), {
       headers: { 'Content-Type': 'application/json' }
     });
   }
 }
 
-// Stale While Revalidate - good for HTML pages
 async function staleWhileRevalidate(request) {
   const cachedResponse = await caches.match(request);
 
@@ -148,12 +129,10 @@ async function staleWhileRevalidate(request) {
   return cachedResponse || fetchPromise;
 }
 
-// Helper to identify static assets
 function isStaticAsset(pathname) {
   return /\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$/.test(pathname);
 }
 
-// Background Sync
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-notes') {
     event.waitUntil(syncNotes());
@@ -162,7 +141,6 @@ self.addEventListener('sync', (event) => {
 
 async function syncNotes() {
   try {
-    // Open IndexedDB
     const db = await openDB();
     const pendingNotes = await getPendingNotes(db);
 
@@ -170,7 +148,6 @@ async function syncNotes() {
       return;
     }
 
-    // Send to server
     const response = await fetch('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -180,24 +157,20 @@ async function syncNotes() {
     if (response.ok) {
       const { synced } = await response.json();
 
-      // Mark notes as synced in IndexedDB
       for (const note of synced) {
         await markNoteSynced(db, note.id);
       }
 
-      // Notify clients
       const clients = await self.clients.matchAll();
       clients.forEach((client) => {
         client.postMessage({ type: 'SYNC_COMPLETE', syncedCount: synced.length });
       });
     }
   } catch (err) {
-    // Sync will be retried automatically
     throw err;
   }
 }
 
-// IndexedDB helpers for service worker
 function openDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('PhotoNotesDB', 1);
@@ -238,7 +211,6 @@ function markNoteSynced(db, noteId) {
   });
 }
 
-// Push Notifications
 self.addEventListener('push', (event) => {
   let data = {
     title: 'Photo Notes',
@@ -273,7 +245,6 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Notification click handler
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
@@ -284,13 +255,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then((clientList) => {
-        // Focus existing window if available
         for (const client of clientList) {
           if (client.url.includes(self.location.origin) && 'focus' in client) {
             return client.focus();
           }
         }
-        // Open new window
         if (clients.openWindow) {
           return clients.openWindow('/');
         }
@@ -298,7 +267,5 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Notification close handler
 self.addEventListener('notificationclose', (event) => {
-  // Track notification dismissal if needed
 });

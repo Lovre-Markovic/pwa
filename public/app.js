@@ -1,6 +1,3 @@
-// Photo Notes PWA - Main Application
-
-// DOM Elements
 const cameraSection = document.getElementById('camera-section');
 const cameraPreview = document.getElementById('camera-preview');
 const photoCanvas = document.getElementById('photo-canvas');
@@ -23,20 +20,17 @@ const installSection = document.getElementById('install-section');
 const installBtn = document.getElementById('install-btn');
 const swStatus = document.getElementById('sw-status');
 
-// State
 let currentStream = null;
 let capturedImageData = null;
 let deferredPrompt = null;
 let pushSubscription = null;
 
-// IndexedDB for offline storage
 const DB_NAME = 'PhotoNotesDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'notes';
 
 let db = null;
 
-// Initialize IndexedDB
 function initDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -58,7 +52,6 @@ function initDB() {
   });
 }
 
-// IndexedDB operations
 async function saveNoteToIndexedDB(note) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([STORE_NAME], 'readwrite');
@@ -100,9 +93,7 @@ async function getPendingNotes() {
   });
 }
 
-// Camera functionality with progressive enhancement
 async function initCamera() {
-  // Check if camera API is supported
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showCameraFallback('Camera API is not supported in your browser.');
     return;
@@ -193,7 +184,6 @@ function showCameraFallback(message) {
   captureBtn.disabled = true;
 }
 
-// Note management
 async function handleNoteSubmit(event) {
   event.preventDefault();
 
@@ -208,24 +198,18 @@ async function handleNoteSubmit(event) {
     synced: false
   };
 
-  // Save to IndexedDB first
   await saveNoteToIndexedDB(note);
 
-  // Clear form
   noteText.value = '';
   clearPhoto();
 
-  // Show status
   showSaveStatus('Note saved locally!', 'success');
 
-  // Refresh notes list
   await renderNotes();
 
-  // Try to sync
   if (navigator.onLine) {
     await syncNote(note);
   } else {
-    // Register background sync
     await registerBackgroundSync();
   }
 }
@@ -256,7 +240,6 @@ async function registerBackgroundSync() {
       const registration = await navigator.serviceWorker.ready;
       await registration.sync.register('sync-notes');
     } catch (err) {
-      // Background sync not supported or failed
     }
   }
 }
@@ -268,7 +251,6 @@ async function deleteNote(id) {
     try {
       await fetch(`/api/notes/${id}`, { method: 'DELETE' });
     } catch (err) {
-      // Ignore errors for delete
     }
   }
 
@@ -283,7 +265,6 @@ async function renderNotes() {
     return;
   }
 
-  // Sort by timestamp descending
   notes.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
   notesContainer.innerHTML = notes.map(note => `
@@ -312,7 +293,6 @@ function showSaveStatus(message, type) {
   }, 3000);
 }
 
-// Push Notifications
 async function initPushNotifications() {
   if (!('Notification' in window) || !('PushManager' in window)) {
     notificationPermission.textContent = 'Push notifications are not supported in your browser.';
@@ -337,7 +317,6 @@ async function subscribeToPush() {
 
     const registration = await navigator.serviceWorker.ready;
 
-    // Get VAPID public key
     const response = await fetch('/api/vapid-public-key');
     const { publicKey } = await response.json();
 
@@ -346,7 +325,6 @@ async function subscribeToPush() {
       applicationServerKey: urlBase64ToUint8Array(publicKey)
     });
 
-    // Send subscription to server
     await fetch('/api/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -402,11 +380,9 @@ async function updateNotificationUI() {
       notificationStatus.style.display = 'none';
     }
   } catch (err) {
-    // Ignore errors
   }
 }
 
-// Install prompt
 function initInstallPrompt() {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -432,13 +408,11 @@ function initInstallPrompt() {
   });
 }
 
-// Online/Offline status
 function initOnlineStatus() {
   updateOnlineStatus();
 
   window.addEventListener('online', async () => {
     updateOnlineStatus();
-    // Try to sync pending notes when coming online
     await syncPendingNotes();
   });
 
@@ -481,30 +455,25 @@ async function syncPendingNotes() {
       await renderNotes();
     }
   } catch (err) {
-    // Will try again later
   }
 }
 
-// Service Worker registration
 async function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
       swStatus.textContent = 'Service Worker: Active';
 
-      // Listen for messages from service worker
       navigator.serviceWorker.addEventListener('message', async (event) => {
         if (event.data.type === 'SYNC_COMPLETE') {
           await renderNotes();
         }
       });
 
-      // Check for updates
       registration.addEventListener('updatefound', () => {
         const newWorker = registration.installing;
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // New version available
             swStatus.textContent = 'Service Worker: Update available - refresh to update';
           }
         });
@@ -517,7 +486,6 @@ async function registerServiceWorker() {
   }
 }
 
-// Utility functions
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
@@ -543,10 +511,8 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-// Make deleteNote available globally for onclick handlers
 window.deleteNote = deleteNote;
 
-// Initialize app
 async function init() {
   try {
     await initDB();
@@ -560,9 +526,7 @@ async function init() {
 
     await renderNotes();
   } catch (err) {
-    // App initialization error
   }
 }
 
-// Start the app
 init();
